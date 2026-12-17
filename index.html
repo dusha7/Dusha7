@@ -559,7 +559,7 @@ footer{padding:64px clamp(20px,6vw,72px) 42px;border-top:1px solid var(--line);b
     <p class="eyebrow">The Keeper's Circle · by request</p>
     <h2 class="rise">Not everyone gets <em>in</em>.</h2>
     <p class="lede dim rise">A closed circle for true collectors — first sight of every find, and one sealed mystery each month. Entry is by request, and not every request is answered.</p>
-    <form class="form rise" id="circleForm"><input type="email" required placeholder="your@email.com" aria-label="Email"><button class="btn" type="submit">Request entry</button></form>
+    <form class="form rise" id="circleForm"><input type="email" name="email" required placeholder="your@email.com" aria-label="Email"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><button class="btn" type="submit">Request entry</button></form>
     <p class="fineprint rise" id="formNote">Every application is read by hand. If the door opens, a wax-sealed letter will find you.</p>
   </div>
 </section>
@@ -826,7 +826,12 @@ footer{padding:64px clamp(20px,6vw,72px) 42px;border-top:1px solid var(--line);b
     else if(/[?&]canceled=1/.test(_qs)){history.replaceState(null,'',location.pathname);}
   }catch(e){}
 
-  document.getElementById('circleForm').addEventListener('submit',function(e){e.preventDefault();var n=document.getElementById('formNote');this.reset();n.textContent='Your request is with the Circle. If the door opens for you, a sealed letter will follow.';n.style.color='#d8b878';});
+  document.getElementById('circleForm').addEventListener('submit',function(e){e.preventDefault();var f=this,n=document.getElementById('formNote'),b=f.querySelector('button');b.disabled=true;
+    fetch('/api/circle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:f.email.value,website:f.website.value})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d&&d.error);});})
+    .then(function(){f.reset();n.textContent='Your request is with the Circle. If the door opens for you, a sealed letter will follow.';n.style.color='#d8b878';})
+    .catch(function(err){n.textContent=(err&&err.message)||'Could not send right now. Please try again later.';n.style.color='#e08a7a';})
+    .then(function(){b.disabled=false;});});
 
   /* ---------- CINEMA: scroll-driven canvas frames ---------- */
   var cinema=document.getElementById('top'), canvas=document.getElementById('film'), ctx=canvas.getContext('2d');
