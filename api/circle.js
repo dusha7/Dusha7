@@ -1,5 +1,7 @@
 // Keeper's Circle — emails each entry request to the shop owner via Resend.
 // Needs RESEND_API_KEY (and optionally ORDER_EMAIL / ORDER_FROM, shared with order emails).
+// Each request is also saved to Supabase (table circle_requests) when the database is configured.
+const db = require('../lib/db');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
   try {
@@ -7,6 +9,9 @@ module.exports = async (req, res) => {
     if (body.website) { res.status(200).json({ ok: true }); return; } // honeypot: bots fill hidden fields
     const email = String(body.email || '').trim().slice(0, 120);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { res.status(400).json({ error: 'Please enter a valid email.' }); return; }
+    if (db.configured()) {
+      try { await db.rpc('gt_circle_add', { p_email: email }); } catch (e) { console.error('circle save failed:', e.message); }
+    }
     const rk = process.env.RESEND_API_KEY;
     if (!rk) { console.log('RESEND_API_KEY missing — Circle request not emailed: ' + email); res.status(200).json({ ok: true }); return; }
     const to = process.env.ORDER_EMAIL || 'dyshabbb@gmail.com';

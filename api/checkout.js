@@ -5,6 +5,7 @@
 const Stripe = require('stripe');
 const db = require('../lib/db');
 const { zoneFor } = require('../lib/shipping');
+const { recordConsent } = require('../lib/consent');
 
 // Fallback price list (used only if Supabase is not configured).
 // Prices include insured delivery within the EU.
@@ -98,6 +99,10 @@ module.exports = async (req, res) => {
       }
     };
     async function recordOrder() {
+      // Evidence that the customer ticked "I accept the terms" for this payment.
+      if (body.terms) {
+        await recordConsent(req, { kind: 'terms', visitor: token, email: cust.email, payment_ref: order.payment_ref, doc_text: body.termsText, page: body.page });
+      }
       if (!useDb) return;
       try { await db.rpc('gt_create_order', { p_order: order }); } catch (e) { console.error('create order failed:', e.message); }
     }
