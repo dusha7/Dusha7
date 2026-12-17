@@ -68,7 +68,12 @@ module.exports = async (req, res) => {
     const shipping = zone.fee;
     const total = subtotal + extrasSum + shipping;
 
-    const custAddr = [cust.addr, cust.country].filter(Boolean).join(', ');
+    const S = function (v, n) { return String(v || '').trim().slice(0, n || 120); };
+    const ship = { street: S(cust.street), apt: S(cust.apt), postcode: S(cust.zip, 20), city: S(cust.city, 80), region: S(cust.region, 80), country: S(cust.country, 60) };
+    const structured = !!(ship.street || ship.city);
+    const custAddr = structured
+      ? [ship.street, ship.apt, [ship.postcode, ship.city].filter(Boolean).join(' '), ship.region, ship.country].filter(Boolean).join(', ')
+      : [cust.addr, cust.country].filter(Boolean).join(', ');
     const proto = (req.headers['x-forwarded-proto'] || 'https').split(',')[0];
     const origin = req.headers.origin || (proto + '://' + req.headers.host);
     const meta = {
@@ -95,7 +100,7 @@ module.exports = async (req, res) => {
       details: {
         lines: chosen.map(function (c) { return { name: c.name, amount: c.price }; }).concat(extras.map(function (e) { return { name: e.name, amount: e.price }; })),
         lang: lang, wrap: wrap, message: message, messageText: messageText, terms: !!body.terms,
-        customer: { name: cust.name || '', email: cust.email || '', phone: cust.phone || '', address: custAddr }
+        customer: { name: cust.name || '', email: cust.email || '', phone: cust.phone || '', address: custAddr, shipping: structured ? ship : undefined }
       }
     };
     async function recordOrder() {
