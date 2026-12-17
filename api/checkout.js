@@ -128,7 +128,7 @@ module.exports = async (req, res) => {
         body: JSON.stringify(payload)
       });
       const d = await r.json();
-      if (!r.ok) { res.status(500).json({ error: (d && d.detail) || 'Mollie error' }); return; }
+      if (!r.ok) { console.error('mollie create failed', r.status, d && d.title, d && d.detail); res.status(500).json({ error: (d && d.detail) || 'Mollie error' }); return; }
       const url = d && d._links && d._links.checkout && d._links.checkout.href;
       if (!url) { res.status(500).json({ error: 'Mollie did not return a checkout URL' }); return; }
       // Mollie uses one redirectUrl for every outcome, so we send the payment id back
@@ -172,6 +172,7 @@ module.exports = async (req, res) => {
     await recordOrder();
     res.status(200).json({ url: session.url });
   } catch (e) {
+    console.error('checkout failed:', e && e.message);
     res.status(500).json({ error: (e && e.message) || 'Checkout failed' });
   }
 };
